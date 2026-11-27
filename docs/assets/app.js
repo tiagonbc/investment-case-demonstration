@@ -21,6 +21,22 @@ const state = {
   slide: 0, vote: store.get('vote', null),
   manual: null,
 };
+// ---------- design options ----------
+const LOOKS = {
+  original: { label: 'Original', pal: { blue: '#2a6fc0', orange: '#d4652a', teal: '#1f9e78' }, note: 'Major Rock colours, card layout.' },
+  modern: { label: 'Modern dashboard', pal: { blue: '#4f5bd5', orange: '#d9672e', teal: '#16a085' }, note: 'Sidebar navigation, KPI cards, product-style analytics.' },
+  excel: { label: 'Excel workbook', pal: { blue: '#4472c4', orange: '#e0701f', teal: '#2e9e8f' }, note: 'Ribbon, formula bar, gridlines and sheet tabs; blue font marks inputs.' },
+  bench: { label: 'Benchmarked IC memo', pal: { blue: '#2f6aa3', orange: '#c8742a', teal: '#3a9b7d' }, note: 'Investment-committee memo practice: recommendation first, numbered exhibits.' },
+};
+const lookFromUrl = new URLSearchParams(location.search).get('look');
+const savedLook = store.get('look', 'original');
+state.look = LOOKS[lookFromUrl] ? lookFromUrl : LOOKS[savedLook] ? savedLook : 'original';
+function applyLook(l) {
+  state.look = l; store.set('look', l);
+  document.documentElement.dataset.look = l;
+  Object.assign(C, LOOKS[l].pal);
+}
+applyLook(state.look);
 const saveLevers = () => store.set('levers', state.lv);
 const saveDists = () => store.set('dists', E.INPUTS.map(i => i.d));
 
@@ -86,8 +102,15 @@ const stepOf = id => STEPS.findIndex(s => s.id === id);
 // ---------- shared pieces ----------
 function head(id, h1, lead, pqw) {
   const i = stepOf(id), s = STEPS[i];
-  return `<div class="head"><div class="eyebrow">Step ${i + 1} of ${STEPS.length} · ${esc(s.long)}</div><h1>${h1}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}</div>
+  return memoStrip() + `<div class="head"><div class="eyebrow">Step ${i + 1} of ${STEPS.length} · ${esc(s.long)}</div><h1>${h1}</h1>${lead ? `<p class="lead">${lead}</p>` : ''}</div>
   ${pqw ? `<div class="pqw"><div><h4>The question</h4><p>${pqw[0]}</p></div><div><h4>What this page does</h4><p>${pqw[1]}</p></div><div><h4>Why it matters</h4><p>${pqw[2]}</p></div></div>` : ''}`;
+}
+// Recommendation-first strip (shown in the benchmarked design on every page).
+function memoStrip() {
+  const rec = recommended(state.lv), d = decide(rec), m = det(rec);
+  return `<div class="memo" role="note"><div class="memo-v"><span>Recommendation</span><b>${esc(d.verdict)}</b><em>with a fixed-price build contract and the rail agreement</em></div>
+    <div><span>Equity cheque</span><b>${f.money(m.equityIn, 1)}</b></div><div><span>Median equity IRR</span><b>${f.pct(stats(rec, 'irrE').p50)}</b></div>
+    <div><span>Chance of value loss</span><b>${f.pct(pLoss(rec), 0)}</b></div><div><span>Median NPV</span><b>${f.money(stats(rec, 'npvU').p50, 1)}</b></div></div>`;
 }
 function pager(id) {
   const i = stepOf(id), prev = STEPS[i - 1], next = STEPS[i + 1];
@@ -135,7 +158,7 @@ function pageHome() {
     ['Portfolio monitoring and value creation', 'Risks (owners, triggers) · SWOT', 'swot'], ['Tailor the message to the audience', 'Board deck vs. analyst pages', 'board'],
   ];
   return {
-    html: `<div class="head"><div class="eyebrow">Case study · hypothetical hotel development</div>
+    html: memoStrip() + `<div class="head"><div class="eyebrow">Case study · hypothetical hotel development</div>
       <h1>Should the family build a 150-room hotel in Kamloops?</h1>
       <p class="lead">Project Riverbend is an invented ${f.money(m.total, 0)} hotel, worked the way an investment analyst would take it to a family office's investment committee: screen it, model it, put a probability on every assumption, simulate 5,000 futures, price the risks, and write the board paper.</p></div>
       <div class="hero-grid">
@@ -163,6 +186,9 @@ function pageHome() {
           <li>Nothing here claims knowledge of Major Rock's plans, deals or numbers. Not affiliated with Major Rock or its companies.</li>
           <li>The model is open: change any assumption on the Inputs page and every chart and slide follows.</li></ul></div>
       </section>
+      <section class="sec designs"><div class="sec-h"><div><h2>Three design options</h2><p>Same model, same pages, three ways to present them. The choice is remembered, and a link can open a design directly with <span class="mono">?look=modern</span>, <span class="mono">excel</span> or <span class="mono">bench</span>.</p></div></div>
+        <div class="dgrid">${Object.entries(LOOKS).filter(([k]) => k !== 'original').map(([k, L], n) => `<button class="dopt ${state.look === k ? 'on' : ''}" data-look="${k}"><span class="dprev dp-${k}"><i></i><i></i><i></i><i></i></span><b>${String.fromCharCode(65 + n)} · ${esc(L.label)}</b><span>${esc(L.note)}</span></button>`).join('')}</div>
+        <p class="small mut" style="margin-top:10px">Design C follows published guidance on investment memos and dashboards: the decision and terms first, a one-page summary, three to five headline figures, sourced assumptions and sparing colour (<a href="https://www.hebbia.com/resources/ic-memo-best-practices">Hebbia</a>, <a href="https://longterminvesting.stanford.edu/sites/g/files/sbiybj23856/files/media/file/addepar-investment-memos-and-decision-making.pdf">Stanford and Addepar</a>, <a href="https://corporatefinanceinstitute.com/resources/fpa/financial-dashboards-that-drive-decisions">CFI</a>, <a href="https://www.techtarget.com/data-technologies/tip/10-dashboard-design-principles-and-best-practices">TechTarget</a>). ${state.look !== 'original' ? '<button class="linkbtn" data-look="original">Back to the original design</button>' : ''}</p></section>
       <section class="sec"><div class="me-card"><div class="av">TC</div><div><h3>Built by Tiago Costa</h3><p>In 2015–16 he wrote the business plan that took EDP Solar, a new distributed solar business unit in Brazil, to EDP's Executive Board, which approved it and ordered a pilot. Same workflow as this app: IRR and NPV against the cost of equity, sensitivities, a risk register, a phased plan. Since 2020 he has also run finance for his family's home-building business.</p></div><a class="btn" href="#/about">His story ${ico('arrow')}</a></div></section>`,
   };
 }
@@ -838,9 +864,38 @@ function pageAbout() {
 const ROUTES = { '': pageHome, screen: pageScreen, model: pageModel, inputs: pageInputs, simulate: pageSimulate, sensitivity: pageSensitivity, risks: pageRisks, swot: pageSwot, board: pageBoard, about: pageAbout };
 let current = null;
 function nav(id) {
-  $('#steps').innerHTML = `<div class="steps-in">${STEPS.map((s, i) => `<a class="step ${s.id === id ? 'on' : ''} ${state.seen.has(s.id) ? 'seen' : ''}" href="#/${s.id}" ${s.id === id ? 'aria-current="page"' : ''}><span class="n">${i + 1}</span><span class="lbl">${esc(s.title)}</span></a>`).join('')}</div>`;
+  $('#steps').innerHTML = `<div class="steps-in">${STEPS.map((s, i) => `<a class="step ${s.id === id ? 'on' : ''} ${state.seen.has(s.id) ? 'seen' : ''}" href="#/${s.id}" ${s.id === id ? 'aria-current="page"' : ''}><span class="n">${i + 1}</span><span class="si">${ico(s.icon)}</span><span class="lbl">${esc(s.title)}</span></a>`).join('')}</div>`;
   $$('.top-links a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#/' + id || (id === '' && a.getAttribute('href') === '#/')));
 }
+const XL = {
+  '': ['Summary!B2', '=IF(AND(MEDIAN(IRR_Equity)>=Hurdle, P_Loss<=30%), "Approve", "Revise")', () => decide(recommended(state.lv)).verdict],
+  screen: ['Screen!D4', '=COUNTIFS(Scorecard[Result], "Strong")', () => '2 of 7 tests strong'],
+  model: ['Model!N48', '=IRR(Equity_CF[2027]:Equity_CF[2038])', () => f.pct(det(state.lv).irrE)],
+  inputs: ['Inputs!C5', '=NORM.INV(RAND(), ADR_Mean, ADR_SD)', () => '$' + E.dist.base(inputBy('adr').d)],
+  simulate: ['Trials!B5004', '=PERCENTILE.INC(Trials[NPV], 0.5)', () => f.money(stats(state.lv, 'npvU').p50, 1)],
+  sensitivity: ['Sens!C4', '{=TABLE(ADR, Occupancy)}', () => '9 × 7 grid'],
+  risks: ['Risks!H3', '=IRR_Base - IRR_Stressed', () => '11 risks priced'],
+  swot: ['SWOT!B2', '=XLOOKUP("S", SWOT[Type], SWOT[Point])', () => '16 points'],
+  board: ['Board!A1', '=Deck!Resolution', () => 'Slide ' + (state.slide + 1) + ' of 10'],
+  about: ['About!A1', '=HYPERLINK("linkedin.com/in/tiagonbc", "Tiago Costa")', () => 'Tiago Costa'],
+};
+function chrome(id) {
+  const pick = $('#lookpick');
+  if (pick) {
+    pick.innerHTML = Object.entries(LOOKS).map(([k, L]) => `<option value="${k}" ${k === state.look ? 'selected' : ''}>${esc(L.label)}</option>`).join('');
+    pick.onchange = () => { applyLook(pick.value); render(true); };
+  }
+  const x = XL[id] || XL[''];
+  const cols = 'ABCDEFGHIJKLMNOPQRSTU'.split('');
+  $('#xlbar').innerHTML = `<div class="xl-rib"><span class="xl-file">Project_Riverbend_IC_Model.xlsx</span>${['File', 'Home', 'Insert', 'Page Layout', 'Formulas', 'Data', 'Review', 'View'].map((t, k) => `<span class="${k === 4 ? 'on' : ''}">${t}</span>`).join('')}</div>
+    <div class="xl-fx"><span class="xl-name">${esc(x[0])}</span><span class="xl-f">fx</span><span class="xl-formula">${esc(x[1])}</span><span class="xl-val">= ${esc(x[2]())}</span><span class="xl-key"><i class="in">123</i> input <i>123</i> formula</span></div>
+    <div class="xl-cols"><span class="xl-corner"></span>${cols.map(c => `<span>${c}</span>`).join('')}</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-look]');
+  if (!b || !LOOKS[b.dataset.look]) return;
+  applyLook(b.dataset.look); render(true);
+});
 function render(keepScroll = false) {
   const id = (location.hash.replace(/^#\/?/, '').split('?')[0]) || '';
   const fn = ROUTES[id] || pageHome;
@@ -848,6 +903,7 @@ function render(keepScroll = false) {
   keyHandler = null;
   if (STEPS.some(s => s.id === id)) { state.seen.add(id); store.set('seen', [...state.seen]); }
   nav(id);
+  chrome(id);
   const main = $('#main');
   current = fn();
   main.innerHTML = current.html;

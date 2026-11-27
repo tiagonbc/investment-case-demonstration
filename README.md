@@ -13,6 +13,8 @@ A worked investment case for a family office, built as a work sample by Tiago Co
 7. **SWOT**: each point backed by a model figure or a public fact, plus TOWS strategies
 8. **Board**: a 10-slide investment committee paper with a draft resolution (prints to PDF)
 
+It opens in the **Benchmarked IC memo** design; a Design picker (or `?look=original|modern|excel|bench` in the link) switches to the original, modern dashboard or Excel workbook designs.
+
 Every figure for the project is invented. Public facts are cited where used. Not affiliated with Major Rock or any of its companies.
 
 ## Run it

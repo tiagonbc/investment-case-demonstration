@@ -29,8 +29,9 @@ const LOOKS = {
   bench: { label: 'Benchmarked IC memo', pal: { blue: '#2f6aa3', orange: '#c8742a', teal: '#3a9b7d' }, note: 'Investment-committee memo practice: recommendation first, numbered exhibits.' },
 };
 const lookFromUrl = new URLSearchParams(location.search).get('look');
-const savedLook = store.get('look', 'original');
-state.look = LOOKS[lookFromUrl] ? lookFromUrl : LOOKS[savedLook] ? savedLook : 'original';
+const DEFAULT_LOOK = 'bench';
+const savedLook = store.get('look', DEFAULT_LOOK);
+state.look = LOOKS[lookFromUrl] ? lookFromUrl : LOOKS[savedLook] ? savedLook : DEFAULT_LOOK;
 function applyLook(l) {
   state.look = l; store.set('look', l);
   document.documentElement.dataset.look = l;

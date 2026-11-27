@@ -340,3 +340,8 @@ html[data-look=bench] .foot a { color: #d9c79c; }
   .lookpick select { max-width: 132px; }
   .top-links { gap: 4px; }
 }
+@media (max-width: 1040px) {
+  html[data-look=bench] .step .lbl { display: inline; }
+  html[data-look=bench] .step { flex: none; padding: 12px 9px 10px; }
+  html[data-look=bench] .steps-in { padding: 0 16px; }
+}
